@@ -292,7 +292,7 @@ public class PlayerController : MonoBehaviour
             {
                 StartSlide();
             }
-            else if (Keyboard.current.upArrowKey.wasPressedThisFrame || Keyboard.current.wKey.wasPressedThisFrame || Keyboard.current.spaceKey.wasPressedThisFrame)
+            else if (Keyboard.current.upArrowKey.wasPressedThisFrame || Keyboard.current.spaceKey.wasPressedThisFrame)
             {
                 StartJump();
             }
@@ -545,14 +545,20 @@ public class PlayerController : MonoBehaviour
         {
             runIntensity = vision.RunIntensity;
         }
-        else if (Keyboard.current != null)
+
+        if (Keyboard.current != null)
         {
-            // Optional keyboard run/sprint fallback only while camera isn't locked (never runs by default!)
+            // Keyboard testing & fallback: W runs forward, Shift sprints, A/D change lanes, Space/Up jumps, S/Down slides.
+            float keyboardRun = 0f;
             if (Keyboard.current.rightShiftKey.isPressed ||
-                (Keyboard.current.leftShiftKey.isPressed && (Keyboard.current.leftCtrlKey.isPressed || Keyboard.current.eKey.isPressed)))
-                runIntensity = 1.0f;
+                (Keyboard.current.leftShiftKey.isPressed && (Keyboard.current.wKey.isPressed || Keyboard.current.leftCtrlKey.isPressed || Keyboard.current.eKey.isPressed)))
+                keyboardRun = 1.0f;
+            else if (Keyboard.current.wKey.isPressed)
+                keyboardRun = 0.62f;
             else if (Keyboard.current.leftShiftKey.isPressed)
-                runIntensity = 0.52f;
+                keyboardRun = 0.52f;
+
+            runIntensity = Mathf.Max(runIntensity, keyboardRun);
         }
 
         VisionRunIntensity = Mathf.Clamp01(runIntensity);

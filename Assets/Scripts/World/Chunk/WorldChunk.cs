@@ -27,12 +27,43 @@ public class WorldChunk : MonoBehaviour
     {
         onResetContent?.Invoke();
         GameObject activeVariant = ActivateRandomBuildingVariant();
-        SetGameplayLayoutActive(activeVariant, generateContent);
+        SetGameplayLayoutActive(activeVariant, true);
         UpdateMiladTowerLandmark(activeVariant);
         ChunkDifficultyPatternController patternController =
             activeVariant != null ? activeVariant.GetComponentInChildren<ChunkDifficultyPatternController>(true) : null;
         if (patternController != null)
             patternController.Configure(difficultyManager, generateContent);
+        SetObstaclesActive(activeVariant, generateContent);
+        ResetCollectibles(generateContent);
+    }
+
+    private static void SetObstaclesActive(GameObject activeVariant, bool active)
+    {
+        if (activeVariant == null)
+            return;
+
+        Obstacle[] obstacles = activeVariant.GetComponentsInChildren<Obstacle>(true);
+        for (int i = 0; i < obstacles.Length; i++)
+        {
+            if (obstacles[i] != null && obstacles[i].gameObject.activeSelf != active)
+                obstacles[i].gameObject.SetActive(active);
+        }
+    }
+
+    private void ResetCollectibles(bool generateContent)
+    {
+        Coin[] collectibles = GetComponentsInChildren<Coin>(true);
+        for (int i = 0; i < collectibles.Length; i++)
+        {
+            if (collectibles[i] == null)
+                continue;
+
+            bool requiresJump = collectibles[i].transform.localPosition.y > 0.5f;
+            bool behindStartPlayer = !generateContent && collectibles[i].transform.position.z < 6f;
+            bool shouldShow = !requiresJump && !behindStartPlayer;
+            if (collectibles[i].gameObject.activeSelf != shouldShow)
+                collectibles[i].gameObject.SetActive(shouldShow);
+        }
     }
 
     private GameObject ActivateRandomBuildingVariant()

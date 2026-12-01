@@ -35,7 +35,7 @@ public static class UpgradeKomikaUIFlow
         CanvasGroup helpGroup = Group(help); CanvasGroup hudGroup = Group(hud);
 
         ClearChildren(hud.transform);
-        TMP_Text currentRecord = BuildLandscapeHud(hud.transform, controller, out TMP_Text hudBest, out TMP_Text hudCoin);
+        TMP_Text currentRecord = BuildLandscapeHud(hud.transform, controller, out TMP_Text hudBest, out TMP_Text hudCoin, out TMP_Text hudIlya, out TMP_Text hudGem, out TMP_Text hudDot);
 
         GameObject pause = ReplacePanel(root, "Pause Menu Panel", new Color(0.01f, 0.025f, 0.045f, 0.88f));
         CanvasGroup pauseGroup = Group(pause);
@@ -43,7 +43,7 @@ public static class UpgradeKomikaUIFlow
 
         GameObject gameOver = ReplacePanel(root, "Komika Game Over Panel", new Color(0.012f, 0.028f, 0.05f, 0.92f));
         CanvasGroup gameOverGroup = Group(gameOver);
-        BuildLandscapeGameOverPanel(gameOver.transform, controller, out TMP_Text finalRecord, out TMP_Text finalBest, out TMP_Text finalCoin);
+        BuildLandscapeGameOverPanel(gameOver.transform, controller, out TMP_Text finalRecord, out TMP_Text finalBest, out TMP_Text finalCoin, out TMP_Text finalIlya, out TMP_Text finalGem, out TMP_Text finalDot);
 
         // Top-Left Persian Brand + Best Record Card (aligned cleanly left-to-right on left margin without overlapping hero!)
         Transform oldMainBest = menu.transform.Find("Main Best Record");
@@ -58,6 +58,12 @@ public static class UpgradeKomikaUIFlow
         Text("Caption", mainBestCard.transform, "بهترین رکورد", 15, Cyan, TextAlignmentOptions.Right, new Vector2(6f, 0f), new Vector2(276f, 24f));
         TMP_Text mainBest = Text("Value", mainBestCard.transform, "۰ متر", 22, Color.white, TextAlignmentOptions.Right, new Vector2(6f, -23f), new Vector2(276f, 30f));
 
+        Transform oldMainColl = menu.transform.Find("Main Collectibles");
+        if (oldMainColl != null) Object.DestroyImmediate(oldMainColl.gameObject);
+        BuildCollectiblesStrip(
+            "Main Collectibles", menu.transform, 0f, 1f, new Vector2(180f, -120f), new Vector2(310f, 44f),
+            26f, 17, false, out TMP_Text menuIlya, out TMP_Text menuGem, out TMP_Text menuDot);
+
         CanvasGroup[] groups = { menuGroup, characterGroup, helpGroup, hudGroup, pauseGroup, gameOverGroup };
         Set(controller, "menuExtensions", menu); Set(controller, "characterPanel", character); Set(controller, "howToPlayPanel", help);
         Set(controller, "gameplayHud", hud); Set(controller, "pausePanel", pause); Set(controller, "gameOverPanel", gameOver);
@@ -66,6 +72,9 @@ public static class UpgradeKomikaUIFlow
         Set(controller, "allPanelGroups", groups.Cast<Object>().ToArray());
         Set(controller, "currentRecordText", currentRecord); Set(controller, "hudBestRecordText", hudBest); Set(controller, "hudCoinText", hudCoin); Set(controller, "menuBestRecordText", mainBest);
         Set(controller, "gameOverRecordText", finalRecord); Set(controller, "gameOverBestRecordText", finalBest); Set(controller, "gameOverCoinText", finalCoin);
+        Set(controller, "menuIlyaCoinText", menuIlya); Set(controller, "menuGemText", menuGem); Set(controller, "menuDotCoinText", menuDot);
+        Set(controller, "hudIlyaCoinText", hudIlya); Set(controller, "hudGemText", hudGem); Set(controller, "hudDotCoinText", hudDot);
+        Set(controller, "gameOverIlyaCoinText", finalIlya); Set(controller, "gameOverGemText", finalGem); Set(controller, "gameOverDotCoinText", finalDot);
         Set(controller, "gameManager", gameManager); Set(controller, "saveManager", saveManager);
         if (pauseController != null) Set(pauseController, "uiController", controller);
 
@@ -78,7 +87,7 @@ public static class UpgradeKomikaUIFlow
         return "Persian Landscape 1280x720 UI Flow ready: IRANSans + RTLTextMeshPro";
     }
 
-    private static TMP_Text BuildLandscapeHud(Transform parent, KomikaUIController controller, out TMP_Text best, out TMP_Text coin)
+    private static TMP_Text BuildLandscapeHud(Transform parent, KomikaUIController controller, out TMP_Text best, out TMP_Text coin, out TMP_Text ilyaCoin, out TMP_Text gem, out TMP_Text dotCoin)
     {
         Button pause = Button("Pause Button", parent, "II", Cyan);
         Rect(pause.GetComponent<RectTransform>(), 0f, 1f, new Vector2(46f, -44f), new Vector2(56f, 56f));
@@ -94,11 +103,16 @@ public static class UpgradeKomikaUIFlow
         Text("Best Caption", bar.transform, "بهترین رکورد", 14, Cyan, TextAlignmentOptions.Center, new Vector2(-180f, 16f), new Vector2(160f, 22f));
         best = Text("Best Record", bar.transform, "۰ متر", 22, Cyan, TextAlignmentOptions.Center, new Vector2(-180f, -12f), new Vector2(160f, 32f));
 
-        Text("Coin Caption", bar.transform, "سکه", 14, Gold, TextAlignmentOptions.Center, new Vector2(0f, 16f), new Vector2(140f, 22f));
+        Text("Coin Caption", bar.transform, "امتیاز", 14, Gold, TextAlignmentOptions.Center, new Vector2(0f, 16f), new Vector2(140f, 22f));
         coin = Text("Coin Counter", bar.transform, "۰", 22, Gold, TextAlignmentOptions.Center, new Vector2(0f, -12f), new Vector2(140f, 32f));
 
         Text("Current Caption", bar.transform, "مسافت", 14, new Color(0.88f, 0.94f, 1f), TextAlignmentOptions.Center, new Vector2(180f, 16f), new Vector2(160f, 22f));
         TMP_Text current = Text("Current Record", bar.transform, "۰ متر", 22, Orange, TextAlignmentOptions.Center, new Vector2(180f, -12f), new Vector2(160f, 32f));
+
+        BuildCollectiblesStrip(
+            "Collectibles Bar", parent, .5f, 1f, new Vector2(0f, -100f), new Vector2(440f, 38f),
+            24f, 17, false, out ilyaCoin, out gem, out dotCoin);
+
         return current;
     }
 
@@ -127,41 +141,113 @@ public static class UpgradeKomikaUIFlow
         UnityEventTools.AddPersistentListener(menu.onClick, controller.ReturnToMainMenu);
     }
 
-    private static void BuildLandscapeGameOverPanel(Transform parent, KomikaUIController controller, out TMP_Text current, out TMP_Text best, out TMP_Text coins)
+    private static void BuildLandscapeGameOverPanel(Transform parent, KomikaUIController controller, out TMP_Text current, out TMP_Text best, out TMP_Text coins, out TMP_Text ilyaCoins, out TMP_Text gems, out TMP_Text dotCoins)
     {
         GameObject window = Image("GameOver Window", parent, Panel);
-        Rect(window.GetComponent<RectTransform>(), .5f, .5f, Vector2.zero, new Vector2(720f, 440f));
+        Rect(window.GetComponent<RectTransform>(), .5f, .5f, Vector2.zero, new Vector2(720f, 496f));
         GameObject topBar = Image("Accent Top", window.transform, Orange);
         var tr = topBar.GetComponent<RectTransform>();
         tr.anchorMin = new Vector2(0, 1); tr.anchorMax = new Vector2(1, 1);
         tr.pivot = new Vector2(.5f, 1); tr.sizeDelta = new Vector2(0, 5f);
 
-        Text("Title", window.transform, "پایان مسیر", 38, Orange, TextAlignmentOptions.Center, new Vector2(0, 158f), new Vector2(500f, 58f));
-        Text("Subtitle", window.transform, "خلاصه دویدن شما در خیابان‌های تهران", 16, Color.white, TextAlignmentOptions.Center, new Vector2(0, 118f), new Vector2(500f, 28f));
+        Text("Title", window.transform, "پایان مسیر", 38, Orange, TextAlignmentOptions.Center, new Vector2(0, 186f), new Vector2(500f, 58f));
+        Text("Subtitle", window.transform, "خلاصه دویدن شما در خیابان‌های تهران", 16, Color.white, TextAlignmentOptions.Center, new Vector2(0, 146f), new Vector2(500f, 28f));
 
-        // 3 horizontal Persian telemetry cards (RTL visual order: Coins left, Best middle, Distance right)
+        // 3 horizontal Persian telemetry cards (RTL visual order: Score left, Best middle, Distance right)
         GameObject coinCard = Image("Coin Card", window.transform, new Color(.14f, .12f, .05f, .98f));
-        Rect(coinCard.GetComponent<RectTransform>(), .5f, .5f, new Vector2(-215f, 14f), new Vector2(200f, 130f));
-        Text("Caption", coinCard.transform, "سکه‌ها", 16, Gold, TextAlignmentOptions.Center, new Vector2(0, 32f), new Vector2(180f, 28f));
-        coins = Text("Value", coinCard.transform, "۰ سکه", 24, Gold, TextAlignmentOptions.Center, new Vector2(0, -14f), new Vector2(180f, 48f));
+        Rect(coinCard.GetComponent<RectTransform>(), .5f, .5f, new Vector2(-215f, 44f), new Vector2(200f, 122f));
+        Text("Caption", coinCard.transform, "امتیاز کل", 16, Gold, TextAlignmentOptions.Center, new Vector2(0, 30f), new Vector2(180f, 28f));
+        coins = Text("Value", coinCard.transform, "۰ امتیاز", 24, Gold, TextAlignmentOptions.Center, new Vector2(0, -14f), new Vector2(180f, 48f));
 
         GameObject bestCard = Image("Best Record Card", window.transform, Card);
-        Rect(bestCard.GetComponent<RectTransform>(), .5f, .5f, new Vector2(0f, 14f), new Vector2(200f, 130f));
-        Text("Caption", bestCard.transform, "بهترین رکورد", 16, Cyan, TextAlignmentOptions.Center, new Vector2(0, 32f), new Vector2(180f, 28f));
+        Rect(bestCard.GetComponent<RectTransform>(), .5f, .5f, new Vector2(0f, 44f), new Vector2(200f, 122f));
+        Text("Caption", bestCard.transform, "بهترین رکورد", 16, Cyan, TextAlignmentOptions.Center, new Vector2(0, 30f), new Vector2(180f, 28f));
         best = Text("Value", bestCard.transform, "۰ متر", 28, Cyan, TextAlignmentOptions.Center, new Vector2(0, -14f), new Vector2(180f, 48f));
 
         GameObject currentCard = Image("Current Record Card", window.transform, Card);
-        Rect(currentCard.GetComponent<RectTransform>(), .5f, .5f, new Vector2(215f, 14f), new Vector2(200f, 130f));
-        Text("Caption", currentCard.transform, "مسافت طی‌شده", 16, Color.white, TextAlignmentOptions.Center, new Vector2(0, 32f), new Vector2(180f, 28f));
+        Rect(currentCard.GetComponent<RectTransform>(), .5f, .5f, new Vector2(215f, 44f), new Vector2(200f, 122f));
+        Text("Caption", currentCard.transform, "مسافت طی‌شده", 16, Color.white, TextAlignmentOptions.Center, new Vector2(0, 30f), new Vector2(180f, 28f));
         current = Text("Value", currentCard.transform, "۰ متر", 28, Orange, TextAlignmentOptions.Center, new Vector2(0, -14f), new Vector2(180f, 48f));
 
+        BuildCollectiblesStrip(
+            "Collectibles Summary", window.transform, .5f, .5f, new Vector2(0f, -68f), new Vector2(630f, 66f),
+            36f, 20, true, out ilyaCoins, out gems, out dotCoins);
+
         Button restart = Button("Restart Button", window.transform, "دویدن دوباره", Cyan);
-        Rect(restart.GetComponent<RectTransform>(), .5f, 0f, new Vector2(145f, 58f), new Vector2(260f, 64f));
+        Rect(restart.GetComponent<RectTransform>(), .5f, 0f, new Vector2(145f, 52f), new Vector2(260f, 60f));
         UnityEventTools.AddPersistentListener(restart.onClick, controller.RestartGame);
 
         Button menu = Button("Main Menu Button", window.transform, "منوی اصلی", Orange);
-        Rect(menu.GetComponent<RectTransform>(), .5f, 0f, new Vector2(-145f, 58f), new Vector2(260f, 64f));
+        Rect(menu.GetComponent<RectTransform>(), .5f, 0f, new Vector2(-145f, 52f), new Vector2(260f, 60f));
         UnityEventTools.AddPersistentListener(menu.onClick, controller.ReturnToMainMenu);
+    }
+
+    private static void BuildCollectiblesStrip(
+        string name, Transform parent, float anchorX, float anchorY, Vector2 pos, Vector2 size,
+        float iconSize, float fontSize, bool showPersianLabels,
+        out TMP_Text ilyaText, out TMP_Text gemText, out TMP_Text dotText)
+    {
+        GameObject strip = Image(name, parent, new Color(.025f, .06f, .10f, .90f));
+        Rect(strip.GetComponent<RectTransform>(), anchorX, anchorY, pos, size);
+
+        float thirdW = size.x / 3f;
+        ilyaText = BuildCollectibleChip("IlyaCoin Chip", strip.transform, -thirdW, thirdW, iconSize, fontSize,
+            "Assets/UI/Collectibles/Icon_IlyaCoin.png", "سکه ایلیا", Gold, showPersianLabels);
+        gemText = BuildCollectibleChip("Gem Chip", strip.transform, 0f, thirdW, iconSize, fontSize,
+            "Assets/UI/Collectibles/Icon_Gem.png", "الماس", new Color(1f, .42f, .46f), showPersianLabels);
+        dotText = BuildCollectibleChip("DotCoin Chip", strip.transform, thirdW, thirdW, iconSize, fontSize,
+            "Assets/UI/Collectibles/Icon_DotCoin.png", "سکه نقطه‌دار", new Color(1f, .76f, .24f), showPersianLabels);
+    }
+
+    private static TMP_Text BuildCollectibleChip(
+        string name, Transform parent, float xOffset, float width, float iconSize, float fontSize,
+        string spritePath, string label, Color accent, bool showLabel)
+    {
+        GameObject chip = new(name, typeof(RectTransform));
+        chip.transform.SetParent(parent, false);
+        Rect(chip.GetComponent<RectTransform>(), .5f, .5f, new Vector2(xOffset, 0f), new Vector2(width - 8f, 52f));
+
+        GameObject iconObj = new("Icon", typeof(RectTransform), typeof(CanvasRenderer), typeof(UnityEngine.UI.Image));
+        iconObj.transform.SetParent(chip.transform, false);
+        var img = iconObj.GetComponent<UnityEngine.UI.Image>();
+        img.sprite = LoadIconSprite(spritePath);
+        img.preserveAspect = true;
+        img.color = Color.white;
+        float iconX = showLabel ? (-width * 0.28f) : (-width * 0.22f);
+        Rect(iconObj.GetComponent<RectTransform>(), .5f, .5f, new Vector2(iconX, 0f), new Vector2(iconSize, iconSize));
+
+        if (showLabel)
+        {
+            Text("Label", chip.transform, label, 13, accent, TextAlignmentOptions.Right,
+                new Vector2(width * 0.14f, 13f), new Vector2(width * 0.56f, 20f));
+            return Text("Value", chip.transform, "۰", fontSize, Color.white, TextAlignmentOptions.Right,
+                new Vector2(width * 0.14f, -12f), new Vector2(width * 0.56f, 26f));
+        }
+
+        return Text("Value", chip.transform, "۰", fontSize, Color.white, TextAlignmentOptions.Center,
+            new Vector2(width * 0.16f, 0f), new Vector2(width * 0.48f, 28f));
+    }
+
+    private static Sprite LoadIconSprite(string assetPath)
+    {
+        if (AssetImporter.GetAtPath(assetPath) is TextureImporter importer)
+        {
+            if (importer.textureType != TextureImporterType.Sprite || importer.spriteImportMode != SpriteImportMode.Single)
+            {
+                importer.textureType = TextureImporterType.Sprite;
+                importer.spriteImportMode = SpriteImportMode.Single;
+                importer.alphaIsTransparency = true;
+                importer.mipmapEnabled = false;
+                importer.SaveAndReimport();
+            }
+        }
+        Sprite sprite = AssetDatabase.LoadAssetAtPath<Sprite>(assetPath);
+        if (sprite == null)
+        {
+            AssetDatabase.ImportAsset(assetPath, ImportAssetOptions.ForceUpdate | ImportAssetOptions.ForceSynchronousImport);
+            sprite = AssetDatabase.LoadAssetAtPath<Sprite>(assetPath);
+        }
+        return sprite;
     }
 
     private static void DisableLegacyGameOver(Transform canvas)

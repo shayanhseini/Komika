@@ -40,6 +40,17 @@ public class KomikaUIController : MonoBehaviour
     [SerializeField] private TMP_Text gameOverBestRecordText;
     [SerializeField] private TMP_Text gameOverCoinText;
 
+    [Header("Collectibles")]
+    [SerializeField] private TMP_Text menuIlyaCoinText;
+    [SerializeField] private TMP_Text menuGemText;
+    [SerializeField] private TMP_Text menuDotCoinText;
+    [SerializeField] private TMP_Text hudIlyaCoinText;
+    [SerializeField] private TMP_Text hudGemText;
+    [SerializeField] private TMP_Text hudDotCoinText;
+    [SerializeField] private TMP_Text gameOverIlyaCoinText;
+    [SerializeField] private TMP_Text gameOverGemText;
+    [SerializeField] private TMP_Text gameOverDotCoinText;
+
     [Header("References")]
     [SerializeField] private GameManager gameManager;
     [SerializeField] private SaveManager saveManager;
@@ -49,6 +60,9 @@ public class KomikaUIController : MonoBehaviour
     private int lastHudCurrentInt = -1;
     private int lastHudBestInt = -1;
     private int lastHudCoinInt = -1;
+    private int lastHudIlyaCoin = -1;
+    private int lastHudGem = -1;
+    private int lastHudDotCoin = -1;
     private bool isPaused;
     private Coroutine panelTransition;
 
@@ -74,6 +88,7 @@ public class KomikaUIController : MonoBehaviour
         GameEvents.GameStarted += HandleGameStarted;
         GameEvents.GameOver += HandleGameOver;
         GameEvents.ScoreChanged += HandleScoreChanged;
+        GameEvents.CollectiblesChanged += HandleCollectiblesChanged;
     }
 
     private void OnDisable()
@@ -81,6 +96,7 @@ public class KomikaUIController : MonoBehaviour
         GameEvents.GameStarted -= HandleGameStarted;
         GameEvents.GameOver -= HandleGameOver;
         GameEvents.ScoreChanged -= HandleScoreChanged;
+        GameEvents.CollectiblesChanged -= HandleCollectiblesChanged;
         Time.timeScale = 1f;
     }
 
@@ -184,6 +200,7 @@ public class KomikaUIController : MonoBehaviour
     }
 
     private void HandleScoreChanged(int _) => UpdateHudRecordLabels();
+    private void HandleCollectiblesChanged() => UpdateHudRecordLabels();
 
     private void UpdateHudRecordLabels(bool force = false)
     {
@@ -191,6 +208,9 @@ public class KomikaUIController : MonoBehaviour
         int currentInt = Mathf.FloorToInt(current);
         int bestInt = Mathf.FloorToInt(Mathf.Max(displayedBestRecord, current));
         int coins = gameManager != null ? gameManager.Score : 0;
+        int ilyaCoins = gameManager != null ? gameManager.IlyaCoins : 0;
+        int gems = gameManager != null ? gameManager.Gems : 0;
+        int dotCoins = gameManager != null ? gameManager.DotCoins : 0;
 
         if (force || currentInt != lastHudCurrentInt)
         {
@@ -207,6 +227,21 @@ public class KomikaUIController : MonoBehaviour
             lastHudCoinInt = coins;
             RTLTextMeshPro.ApplyTo(hudCoinText, $"{coins}");
         }
+        if (force || ilyaCoins != lastHudIlyaCoin)
+        {
+            lastHudIlyaCoin = ilyaCoins;
+            RTLTextMeshPro.ApplyTo(hudIlyaCoinText, $"{ilyaCoins}");
+        }
+        if (force || gems != lastHudGem)
+        {
+            lastHudGem = gems;
+            RTLTextMeshPro.ApplyTo(hudGemText, $"{gems}");
+        }
+        if (force || dotCoins != lastHudDotCoin)
+        {
+            lastHudDotCoin = dotCoins;
+            RTLTextMeshPro.ApplyTo(hudDotCoinText, $"{dotCoins}");
+        }
     }
 
     private void UpdateRecordLabels()
@@ -215,9 +250,15 @@ public class KomikaUIController : MonoBehaviour
         int currentInt = Mathf.FloorToInt(current);
         int bestInt = Mathf.FloorToInt(Mathf.Max(displayedBestRecord, current));
         int coins = gameManager != null ? gameManager.Score : 0;
+        int ilyaCoins = gameManager != null ? gameManager.IlyaCoins : 0;
+        int gems = gameManager != null ? gameManager.Gems : 0;
+        int dotCoins = gameManager != null ? gameManager.DotCoins : 0;
         lastHudCurrentInt = currentInt;
         lastHudBestInt = bestInt;
         lastHudCoinInt = coins;
+        lastHudIlyaCoin = ilyaCoins;
+        lastHudGem = gems;
+        lastHudDotCoin = dotCoins;
 
         string currentValue = $"{currentInt} متر";
         string bestValue = $"{bestInt} متر";
@@ -228,7 +269,19 @@ public class KomikaUIController : MonoBehaviour
         RTLTextMeshPro.ApplyTo(menuBestRecordText, bestValue);
         RTLTextMeshPro.ApplyTo(gameOverRecordText, currentValue);
         RTLTextMeshPro.ApplyTo(gameOverBestRecordText, bestValue);
-        RTLTextMeshPro.ApplyTo(gameOverCoinText, $"{coinValue} سکه");
+        RTLTextMeshPro.ApplyTo(gameOverCoinText, $"{coinValue} امتیاز");
+
+        RTLTextMeshPro.ApplyTo(hudIlyaCoinText, $"{ilyaCoins}");
+        RTLTextMeshPro.ApplyTo(hudGemText, $"{gems}");
+        RTLTextMeshPro.ApplyTo(hudDotCoinText, $"{dotCoins}");
+
+        RTLTextMeshPro.ApplyTo(menuIlyaCoinText, $"{(saveManager != null ? saveManager.GetTotalIlyaCoins() : 0)}");
+        RTLTextMeshPro.ApplyTo(menuGemText, $"{(saveManager != null ? saveManager.GetTotalGems() : 0)}");
+        RTLTextMeshPro.ApplyTo(menuDotCoinText, $"{(saveManager != null ? saveManager.GetTotalDotCoins() : 0)}");
+
+        RTLTextMeshPro.ApplyTo(gameOverIlyaCoinText, $"{ilyaCoins}");
+        RTLTextMeshPro.ApplyTo(gameOverGemText, $"{gems}");
+        RTLTextMeshPro.ApplyTo(gameOverDotCoinText, $"{dotCoins}");
     }
 
     private void SetInitialPanelState(bool showMenu)

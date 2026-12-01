@@ -11,11 +11,10 @@ public class ChunkDifficultyPatternController : MonoBehaviour
         SetAllInactive(easyPatterns);
         SetAllInactive(mediumPatterns);
         SetAllInactive(hardPatterns);
-        if (!generateContent || difficultyManager == null) return;
 
-        int tier = difficultyManager.Tier;
+        int tier = difficultyManager != null ? difficultyManager.Tier : 0;
         GameObject[] candidates;
-        if (tier == 0)
+        if (!generateContent || tier == 0)
             candidates = easyPatterns;
         else if (tier == 1)
             candidates = Random.value < 0.25f ? easyPatterns : mediumPatterns;
@@ -23,8 +22,26 @@ public class ChunkDifficultyPatternController : MonoBehaviour
             candidates = Random.value < 0.25f ? mediumPatterns : hardPatterns;
 
         if (candidates == null || candidates.Length == 0) return;
-        GameObject selected = candidates[Random.Range(0, candidates.Length)];
+        GameObject selected = !generateContent
+            ? PickPatternWithFrontCollectibles(candidates)
+            : candidates[Random.Range(0, candidates.Length)];
         if (selected != null) selected.SetActive(true);
+    }
+
+    private static GameObject PickPatternWithFrontCollectibles(GameObject[] patterns)
+    {
+        for (int i = 0; i < patterns.Length; i++)
+        {
+            GameObject p = patterns[i];
+            if (p == null) continue;
+            Coin[] coins = p.GetComponentsInChildren<Coin>(true);
+            for (int c = 0; c < coins.Length; c++)
+            {
+                if (coins[c] != null && coins[c].transform.localPosition.y <= 0.5f && coins[c].transform.position.z >= 6f)
+                    return p;
+            }
+        }
+        return patterns[Random.Range(0, patterns.Length)];
     }
 
     private static void SetAllInactive(GameObject[] patterns)

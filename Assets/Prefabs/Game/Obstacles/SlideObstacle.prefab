@@ -215,7 +215,7 @@ Transform:
   m_Children:
   - {fileID: 6167312139979403787}
   - {fileID: 6672783703662531230}
-  - {fileID: 8620380282079343288}
+  - {fileID: 1838005178792133436}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &5346890532723947323
@@ -309,7 +309,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Obstacle
   canSlideUnder: 0
---- !u!1001 &8082561983014212947
+--- !u!1001 &2164927974150153431
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -370,8 +370,8 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 1134bb0403c828544a074f83db6afa4e, type: 3}
---- !u!4 &8620380282079343288 stripped
+--- !u!4 &1838005178792133436 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 1134bb0403c828544a074f83db6afa4e, type: 3}
-  m_PrefabInstance: {fileID: 8082561983014212947}
+  m_PrefabInstance: {fileID: 2164927974150153431}
   m_PrefabAsset: {fileID: 0}

@@ -9,6 +9,9 @@ public class GameManager : MonoBehaviour
     [SerializeField] private WorldMovementManager worldMovement;
 
     public int Score { get; private set; }
+    public int IlyaCoins { get; private set; }
+    public int Gems { get; private set; }
+    public int DotCoins { get; private set; }
 
     public float Distance { get; private set; }
     
@@ -18,6 +21,9 @@ public class GameManager : MonoBehaviour
     {
         State = GameState.Waiting;
         Score = 0;
+        IlyaCoins = 0;
+        Gems = 0;
+        DotCoins = 0;
         Distance = 0;
     }
 
@@ -49,6 +55,36 @@ public class GameManager : MonoBehaviour
 
         GameEvents.RaiseScoreChanged(Score);
     }
+
+    public void AddCollectible(CollectibleType type, int scoreAmount)
+    {
+        if (State != GameState.Playing)
+            return;
+
+        switch (type)
+        {
+            case CollectibleType.IlyaCoin:
+                IlyaCoins++;
+                break;
+            case CollectibleType.Gem:
+                Gems++;
+                break;
+            default:
+                DotCoins++;
+                break;
+        }
+
+        Score += scoreAmount;
+        GameEvents.RaiseScoreChanged(Score);
+        GameEvents.RaiseCollectiblesChanged();
+    }
+
+    public int GetCollectibleCount(CollectibleType type) => type switch
+    {
+        CollectibleType.IlyaCoin => IlyaCoins,
+        CollectibleType.Gem => Gems,
+        _ => DotCoins
+    };
     
     private void UpdateDistance()
     {

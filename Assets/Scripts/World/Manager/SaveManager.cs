@@ -7,6 +7,9 @@ public class SaveManager : MonoBehaviour
 
 
     private const string TotalCoinKey = "TotalCoin";
+    private const string TotalIlyaCoinKey = "TotalIlyaCoin";
+    private const string TotalGemKey = "TotalGem";
+    private const string TotalDotCoinKey = "TotalDotCoin";
     private const string HighScoreKey = "HighScore";
 
 
@@ -36,6 +39,10 @@ public class SaveManager : MonoBehaviour
             TotalCoinKey,
             totalCoin
         );
+
+        PlayerPrefs.SetInt(TotalIlyaCoinKey, GetTotalIlyaCoins() + gameManager.IlyaCoins);
+        PlayerPrefs.SetInt(TotalGemKey, GetTotalGems() + gameManager.Gems);
+        PlayerPrefs.SetInt(TotalDotCoinKey, GetTotalDotCoins() + gameManager.DotCoins);
 
         PlayerPrefs.Save();
     }
@@ -67,6 +74,17 @@ public class SaveManager : MonoBehaviour
             0
         );
     }
+
+    public int GetTotalIlyaCoins() => PlayerPrefs.GetInt(TotalIlyaCoinKey, 0);
+    public int GetTotalGems() => PlayerPrefs.GetInt(TotalGemKey, 0);
+    public int GetTotalDotCoins() => PlayerPrefs.GetInt(TotalDotCoinKey, 0);
+
+    public int GetTotalCollectible(CollectibleType type) => type switch
+    {
+        CollectibleType.IlyaCoin => GetTotalIlyaCoins(),
+        CollectibleType.Gem => GetTotalGems(),
+        _ => GetTotalDotCoins()
+    };
 
     public float GetHighestScore()
     {
