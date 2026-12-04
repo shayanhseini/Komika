@@ -114,5 +114,10 @@ InitTestScene*.unity*
 /Assets/_Recovery/
 /Assets/_Recovery.meta
 /wait_for_build.py
+
+# Local PocketBase runtime data and executable (schema migrations stay tracked)
+/LocalServer/PocketBase/pb_data/
+/LocalServer/PocketBase/pocketbase.exe
+/LocalServer/PocketBase/pocketbase_*.zip
 # JetBrains Rider / IntelliJ
 .idea/

@@ -2,58 +2,103 @@
 <html lang="fa">
 <head>
   <meta charset="utf-8">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#0d1424">
   <title>Komika | کمیکا</title>
   <style>
-    html, body { margin: 0; height: 100%; background: #0d1424; overflow: hidden; touch-action: none; }
-    #unity-canvas { width: 100%; height: 100%; display: block; background: #0d1424; }
-    #loading { position: fixed; inset: auto 0 12%; margin: auto; width: min(60vw, 320px); height: 6px;
-      background: rgba(255,255,255,.12); border-radius: 3px; overflow: hidden; }
-    #loading > div { height: 100%; width: 0; background: #23e6ff; transition: width .2s; }
+    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; touch-action: none; background: #080d16; font-family: "Segoe UI", Tahoma, sans-serif; }
+    #unity-canvas { width: 100%; height: 100%; display: block; background: #080d16; }
+    #license-gate { position: fixed; inset: 0; z-index: 12000; display: flex; align-items: center; justify-content: center; padding: 24px; box-sizing: border-box; direction: rtl; background: radial-gradient(circle at 50% 20%, #1b2944, #080d16 65%); }
+    #license-card { width: min(92vw, 420px); padding: 32px; box-sizing: border-box; color: #fff; background: rgba(12,20,35,.96); border: 1px solid rgba(255,255,255,.12); border-radius: 22px; box-shadow: 0 24px 80px rgba(0,0,0,.55); }
+    #license-card h1 { margin: 0 0 8px; font-size: 27px; }
+    #license-card p { margin: 0 0 24px; color: rgba(255,255,255,.67); line-height: 1.8; }
+    .license-field { margin-bottom: 15px; }
+    .license-field label { display: block; margin-bottom: 7px; color: rgba(255,255,255,.75); font-size: 13px; }
+    .license-field input { width: 100%; height: 48px; box-sizing: border-box; padding: 0 14px; color: #fff; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14); border-radius: 12px; outline: none; direction: ltr; font: inherit; }
+    .license-field input:focus { border-color: #34d399; box-shadow: 0 0 0 3px rgba(52,211,153,.12); }
+    #license-submit { width: 100%; height: 50px; border: 0; border-radius: 12px; color: #06281c; background: linear-gradient(135deg,#34d399,#22b8cf); font: 700 15px inherit; cursor: pointer; }
+    #license-submit:disabled { opacity: .55; cursor: wait; }
+    #license-error { min-height: 22px; margin-top: 14px; color: #fca5a5; font-size: 13px; line-height: 1.7; }
+    #license-session { position: fixed; top: 10px; left: 10px; z-index: 9000; display: none; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 999px; background: rgba(8,13,22,.82); color: #fff; direction: rtl; font-size: 12px; }
+    #license-logout { border: 0; background: transparent; color: #fca5a5; cursor: pointer; font: inherit; }
+    #loading { position: fixed; inset: 0; z-index: 9999; display: none; align-items: center; justify-content: center; flex-direction: column; gap: 15px; color: #fff; background: radial-gradient(circle at center, #151e30, #080d16 70%); direction: rtl; }
+    #loading-brand { font-size: 28px; font-weight: 800; letter-spacing: .5px; }
+    #loading-track { width: min(70vw, 360px); height: 7px; overflow: hidden; border-radius: 99px; background: rgba(255,255,255,.12); }
+    #loading-bar { width: 0; height: 100%; background: linear-gradient(90deg,#34d399,#22b8cf); transition: width .15s ease-out; }
+    #loading-percent { color: rgba(255,255,255,.7); font-size: 13px; }
   </style>
 </head>
 <body>
+  <div id="license-gate">
+    <form id="license-card" autocomplete="on">
+      <h1>ورود به کمیکا</h1>
+      <p>نام کاربری و رمز عبوری را که همراه بازی دریافت کرده‌اید وارد کنید.</p>
+      <div class="license-field"><label for="license-username">نام کاربری</label><input id="license-username" name="username" autocomplete="username" required autofocus></div>
+      <div class="license-field"><label for="license-password">رمز عبور</label><input id="license-password" name="password" type="password" autocomplete="current-password" required></div>
+      <button id="license-submit" type="submit">ورود و اجرای بازی</button>
+      <div id="license-error" role="alert" aria-live="polite"></div>
+    </form>
+  </div>
+
+  <div id="license-session"><span id="license-user"></span><button id="license-logout" type="button">خروج</button></div>
   <canvas id="unity-canvas" tabindex="-1"></canvas>
-  <div id="loading"><div></div></div>
+  <div id="loading"><strong id="loading-brand">Komika | کمیکا</strong><div id="loading-track"><div id="loading-bar"></div></div><span id="loading-percent">۰٪</span></div>
 
-  <!-- DroneVision engine: starts loading the pose model while Unity loads -->
-  <script type="module" src="dronevision/unity-bridge.js"></script>
-
-  <script src="Build/{{{ LOADER_FILENAME }}}"></script>
+  <script src="licensing/auth-gate.js?v={{{ PRODUCT_VERSION }}}"></script>
+  <script src="Build/{{{ LOADER_FILENAME }}}?v={{{ PRODUCT_VERSION }}}"></script>
   <script>
-    var bar = document.querySelector('#loading > div');
-    // Weak GPUs: phones have 2-3x pixel density; rendering at full density costs
-    // 4-9x the pixels for little visible gain. Cap it (the camera model is separate).
-    var mobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)
-      || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    var dpr = Math.min(window.devicePixelRatio || 1, mobile ? 1.25 : 1.5);
-    createUnityInstance(document.querySelector('#unity-canvas'), {
-      dataUrl: "Build/{{{ DATA_FILENAME }}}",
-      frameworkUrl: "Build/{{{ FRAMEWORK_FILENAME }}}",
+    var LICENSE_CONFIG = { apiBase: 'http://127.0.0.1:8090', productSlug: 'komika' };
+
+    function startUnity() {
+      var loading = document.getElementById('loading');
+      var bar = document.getElementById('loading-bar');
+      var percent = document.getElementById('loading-percent');
+      loading.style.display = 'flex';
+      var mobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      var dpr = Math.min(window.devicePixelRatio || 1, mobile ? 1.25 : 1.5);
+
+      // Camera and MediaPipe start only after PocketBase validates the license.
+      return import('./dronevision/unity-bridge.js?v={{{ PRODUCT_VERSION }}}').then(function () {
+        return createUnityInstance(document.querySelector('#unity-canvas'), {
+          dataUrl: 'Build/{{{ DATA_FILENAME }}}',
+          frameworkUrl: 'Build/{{{ FRAMEWORK_FILENAME }}}',
 #if USE_THREADS
-      workerUrl: "Build/{{{ WORKER_FILENAME }}}",
+          workerUrl: 'Build/{{{ WORKER_FILENAME }}}',
 #endif
 #if USE_WASM
-      codeUrl: "Build/{{{ CODE_FILENAME }}}",
+          codeUrl: 'Build/{{{ CODE_FILENAME }}}',
 #endif
 #if MEMORY_FILENAME
-      memoryUrl: "Build/{{{ MEMORY_FILENAME }}}",
+          memoryUrl: 'Build/{{{ MEMORY_FILENAME }}}',
 #endif
 #if SYMBOLS_FILENAME
-      symbolsUrl: "Build/{{{ SYMBOLS_FILENAME }}}",
+          symbolsUrl: 'Build/{{{ SYMBOLS_FILENAME }}}',
 #endif
-      streamingAssetsUrl: "StreamingAssets",
-      companyName: {{{ JSON.stringify(COMPANY_NAME) }}},
-      productName: {{{ JSON.stringify(PRODUCT_NAME) }}},
-      productVersion: {{{ JSON.stringify(PRODUCT_VERSION) }}},
-      devicePixelRatio: dpr,
-    }, function (p) { bar.style.width = (100 * p) + '%'; })
-    .then(function (instance) {
-      window.unityInstance = instance;
-      document.getElementById('loading').remove();
-    })
-    .catch(function (message) { alert(message); });
+          streamingAssetsUrl: 'StreamingAssets',
+          companyName: {{{ JSON.stringify(COMPANY_NAME) }}},
+          productName: {{{ JSON.stringify(PRODUCT_NAME) }}},
+          productVersion: {{{ JSON.stringify(PRODUCT_VERSION) }}},
+          devicePixelRatio: dpr
+        }, function (progress) {
+          bar.style.width = (progress * 100) + '%';
+          percent.textContent = Math.round(progress * 100) + '٪';
+        });
+      }).then(function (instance) {
+        window.unityInstance = instance;
+        loading.remove();
+      }).catch(function (error) {
+        loading.style.display = 'none';
+        alert(error);
+        throw error;
+      });
+    }
+
+    window.LicenseGate.authorize(LICENSE_CONFIG).then(startUnity).catch(function (error) {
+      console.error('[license] authorization failed', error);
+    });
   </script>
 </body>
 </html>
