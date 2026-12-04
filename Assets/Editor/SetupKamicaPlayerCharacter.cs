@@ -24,9 +24,9 @@ public static class SetupKamicaPlayerCharacter
         {
             if (Application.isBatchMode || EditorApplication.isPlayingOrWillChangePlaymode)
                 return;
-            if (SessionState.GetBool("Komika_SetupChar_v2", false))
+            if (SessionState.GetBool("Komika_SetupChar_v5", false))
                 return;
-            SessionState.SetBool("Komika_SetupChar_v2", true);
+            SessionState.SetBool("Komika_SetupChar_v5", true);
             ExecuteSetup(silent: true);
         };
     }
@@ -596,14 +596,74 @@ public static class SetupKamicaPlayerCharacter
         characterInstance.transform.localRotation = Quaternion.Euler(0f, 0f, 0f);
         characterInstance.transform.localScale = Vector3.one * 1.6f;
 
-        // Apply material
+        // Apply per-mesh materials (Body -> Mat_Body, Cape -> Mat_Cape/Mat_CapeRepaired, New-Head -> Mat_NewHead)
+        Material matBody = AssetDatabase.LoadAssetAtPath<Material>(CharacterFolder + "/Materials/Mat_Body.mat");
+        Material matCape = AssetDatabase.LoadAssetAtPath<Material>(CharacterFolder + "/Materials/Mat_Cape.mat");
+        Material matCapeRepaired = AssetDatabase.LoadAssetAtPath<Material>(CharacterFolder + "/Materials/Mat_CapeRepaired.mat");
+
+        string newHeadTexPath = CharacterFolder + "/Textures/T_NewHead_BaseColor.png";
+        string newHeadNormPath = CharacterFolder + "/Textures/T_NewHead_Normal.png";
+        var normImporter = AssetImporter.GetAtPath(newHeadNormPath) as TextureImporter;
+        if (normImporter != null && normImporter.textureType != TextureImporterType.NormalMap)
+        {
+            normImporter.textureType = TextureImporterType.NormalMap;
+            normImporter.SaveAndReimport();
+        }
+        string matNewHeadPath = CharacterFolder + "/Materials/Mat_NewHead.mat";
+        Material matNewHead = AssetDatabase.LoadAssetAtPath<Material>(matNewHeadPath);
+        Texture2D newHeadBase = AssetDatabase.LoadAssetAtPath<Texture2D>(newHeadTexPath);
+        Texture2D newHeadNorm = AssetDatabase.LoadAssetAtPath<Texture2D>(newHeadNormPath);
+        if (newHeadBase != null)
+        {
+            if (matNewHead == null)
+            {
+                matNewHead = new Material(litShader);
+                AssetDatabase.CreateAsset(matNewHead, matNewHeadPath);
+            }
+            else
+            {
+                matNewHead.shader = litShader;
+            }
+            matNewHead.SetTexture("_BaseMap", newHeadBase);
+            matNewHead.SetColor("_BaseColor", Color.white);
+            if (newHeadNorm != null)
+            {
+                matNewHead.SetTexture("_BumpMap", newHeadNorm);
+                matNewHead.EnableKeyword("_NORMALMAP");
+            }
+            matNewHead.SetFloat("_Smoothness", 0.28f);
+            matNewHead.SetFloat("_Metallic", 0.0f);
+            EditorUtility.SetDirty(matNewHead);
+        }
+
         var renderers = characterInstance.GetComponentsInChildren<Renderer>(true);
         Renderer primaryRenderer = null;
         foreach (var r in renderers)
         {
-            if (r.gameObject.name.IndexOf("Mesh", System.StringComparison.OrdinalIgnoreCase) >= 0 || primaryRenderer == null)
+            if (r.gameObject.name.IndexOf("Body", System.StringComparison.OrdinalIgnoreCase) >= 0 || primaryRenderer == null)
                 primaryRenderer = r;
-            r.sharedMaterial = mat;
+
+            if (r.gameObject.name.IndexOf("Body", System.StringComparison.OrdinalIgnoreCase) >= 0 && matBody != null)
+            {
+                r.sharedMaterial = matBody;
+            }
+            else if (r.gameObject.name.IndexOf("Cape", System.StringComparison.OrdinalIgnoreCase) >= 0 && matCape != null)
+            {
+                if (r.sharedMaterials != null && r.sharedMaterials.Length >= 3 && matBody != null)
+                    r.sharedMaterials = new[] { matCape, matCapeRepaired != null ? matCapeRepaired : matCape, matBody };
+                else if (r.sharedMaterials != null && r.sharedMaterials.Length >= 2 && matCapeRepaired != null)
+                    r.sharedMaterials = new[] { matCape, matCapeRepaired };
+                else
+                    r.sharedMaterial = matCape;
+            }
+            else if (r.gameObject.name.IndexOf("Head", System.StringComparison.OrdinalIgnoreCase) >= 0 && matNewHead != null)
+            {
+                r.sharedMaterial = matNewHead;
+            }
+            else
+            {
+                r.sharedMaterial = mat;
+            }
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
             r.receiveShadows = true;
         }
