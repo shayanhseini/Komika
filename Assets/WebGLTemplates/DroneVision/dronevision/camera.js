@@ -58,7 +58,7 @@ export async function openCamera(video, { deviceId = null, facingMode = 'user', 
   const unsupported = cameraSupport();
   if (unsupported) throw new CameraError(unsupported);
 
-  const base = { width: { ideal: width }, height: { ideal: height }, frameRate: { ideal: fps, max: 60 } };
+  const base = { width: { ideal: width }, height: { ideal: height }, frameRate: { ideal: fps, max: Math.max(fps, 20) } };
   const video_ = deviceId ? { ...base, deviceId: { exact: deviceId } } : { ...base, facingMode };
   let stream;
   try {

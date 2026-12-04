@@ -64,9 +64,9 @@ public static class DroneVisionSceneSetup
         activeInput.gameObject.name = "DroneVision";
         activeInput.model = "lite";
         activeInput.numPoses = 1;
-        activeInput.maxFps = 24;
-        activeInput.cameraWidth = 640;
-        activeInput.cameraHeight = 360;
+        activeInput.maxFps = 12;
+        activeInput.cameraWidth = 320;
+        activeInput.cameraHeight = 240;
         activeInput.focusCrop = false;
 
         activeInput.autoPreview = true;
@@ -77,11 +77,11 @@ public static class DroneVisionSceneSetup
         activeInput.lockedShowSeconds = 0.7f;
 
         activeInput.uprightLeanMode = true;
-        activeInput.rollEnter = 0.19f;
-        activeInput.leanCooldownMs = 230f;
+        activeInput.rollEnter = 0.15f;
+        activeInput.leanCooldownMs = 210f;
         activeInput.leanNeutralRearmMs = 60f;
         activeInput.enableJogDetection = true;
-        activeInput.jogSprintHz = 3.00f;
+        activeInput.jogSprintHz = 2.45f;
         activeInput.lockMs = 350f;
         activeInput.lockGraceMs = 1200f;
         activeInput.invert = false;
@@ -364,13 +364,13 @@ public static class DroneVisionSceneSetup
         var cfg = new DroneConfig
         {
             uprightLeanMode = true,
-            rollEnter = 0.19,
-            releaseRatio = 0.45,
-            zoneFrames = 2,
-            leanCooldownMs = 230,
+            rollEnter = 0.15,
+            releaseRatio = 0.48,
+            zoneFrames = 1,
+            leanCooldownMs = 210,
             leanNeutralRearmMs = 60,
             enableJogDetection = true,
-            jogSprintHz = 3.00,
+            jogSprintHz = 2.45,
             lockMs = 350
         };
         var tracker = new DroneTracker(cfg);
@@ -525,6 +525,41 @@ public static class DroneVisionSceneSetup
         }
         if (leftTriggers != 1 || st.Vert != 0)
             throw new Exception($"Opposite left lean failed: leftTriggers={leftTriggers}, vert={st.Vert}");
+
+        // 7. 12 FPS (83.3ms/frame) real-world web profile: normal jog, fast sprint, and chest-up lean stay accurate!
+        for (int i = 0; i < 12; i++) { t += 83.3; tracker.Update(MakePose(0.0, includeHips: true), t); }
+        for (int i = 0; i < 18; i++)
+        {
+            t += 83.3;
+            double phase = (t / 1000.0) * 1.60 * Math.PI * 2.0;
+            double bob = Math.Sin(phase) * sw * 0.024;
+            double arm = Math.Sin(phase * 0.5) * sw * 0.085;
+            st = tracker.Update(MakePose(0.0, includeHips: false, wristUp: -1.2, jogBob: bob, armSwing: arm), t);
+        }
+        if (st.RunIntensity < 0.25 || st.RunIntensity >= 0.65)
+            throw new Exception($"12fps normal jog check failed: run={st.RunIntensity}, hz={st.StepCadence}");
+
+        for (int i = 0; i < 20; i++)
+        {
+            t += 83.3;
+            double phase = (t / 1000.0) * 2.45 * Math.PI * 2.0;
+            double bob = Math.Sin(phase) * sw * 0.040;
+            double knee = Math.Sin(phase * 0.5) * sw * 0.20;
+            double arm = Math.Sin(phase * 0.5) * sw * 0.15;
+            st = tracker.Update(MakePose(0.0, includeHips: true, wristUp: -1.2, jogBob: bob, kneeSwing: knee, armSwing: arm), t);
+        }
+        if (st.RunIntensity < 0.70)
+            throw new Exception($"12fps fast sprint check failed: run={st.RunIntensity}, hz={st.StepCadence}");
+
+        int lean12Right = 0;
+        for (int i = 0; i < 4; i++)
+        {
+            t += 83.3;
+            st = tracker.Update(MakePose(0.07, includeHips: false, lateralX: 0.032), t);
+            if (st.LeanTrigger > 0) lean12Right++;
+        }
+        if (lean12Right != 1)
+            throw new Exception($"12fps chest-up/head lean failed: triggers={lean12Right}");
     }
 
     private static void VerifyAnimatorAndAudioWiring()
@@ -685,7 +720,7 @@ public static class DroneVisionSceneSetup
             throw new Exception("Expected Main Camera SMAA antialiasing!");
         if (rp == null || rp.renderScale < 0.99f || rp.mainLightShadowmapResolution > 1024 || rp.shadowCascadeCount != 1 || rp.shadowDistance > 65f)
             throw new Exception("Mobile_RPAsset crisp resolution + shadow optimizations not applied!");
-        if (dv == null || dv.model != "lite" || dv.cameraWidth != 640 || dv.maxFps != 24)
+        if (dv == null || dv.model != "lite" || dv.cameraWidth != 320 || dv.maxFps != 12)
             throw new Exception("DroneVision CV perf settings not applied!");
 
         foreach (var rtl in UnityEngine.Object.FindObjectsByType<RTLTextMeshPro>(FindObjectsInactive.Include, FindObjectsSortMode.None))

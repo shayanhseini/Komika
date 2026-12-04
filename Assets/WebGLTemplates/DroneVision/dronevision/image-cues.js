@@ -18,12 +18,12 @@
 // more exposure where the browser allows it (vision-feed.js).
 
 const TW = 64, TH = 48;          // tiny analysis image
-const MAX_SIDE = 320;            // 256 px pose model needs no bigger input
+const MAX_SIDE = 256;            // matches 256 px pose model input directly
 const LIFT_GAMMA = 0.5;
 const PROBE_AFTER = 6;           // frames without anyone before trying the other curve
 const RELAX_FRAMES = 45;         // well-lit player this long -> drop the lift again
-// Reading pixels back from the GPU (getImageData) stalls the pipeline: sample only periodically unless crowded.
-const ANALYSE_EVERY = 8;
+// Reading pixels back from the GPU (getImageData) stalls the pipeline: sample infrequently.
+const ANALYSE_EVERY = 24;
 const CROWD_HOLD = 30;
 
 export class FrameCues {

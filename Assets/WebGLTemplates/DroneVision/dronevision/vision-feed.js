@@ -61,9 +61,9 @@ export class VisionFeed {
    */
   constructor(o = {}) {
     this.opts = {
-      model: 'lite', delegate: 'auto', numPoses: 1, adaptive: true, worker: 'auto', maxFps: 24,
+      model: 'lite', delegate: 'CPU', numPoses: 1, adaptive: false, worker: 'auto', maxFps: 12,
       focus: false, exposure: true, cameraControl: false,
-      width: 640, height: 360, fps: 30,
+      width: 320, height: 240, fps: 16,
       assetsBase: new URL('../vendor/', import.meta.url).href,
       ...o,
     };
@@ -397,7 +397,7 @@ export class VisionFeed {
       // ship only the region the model should look at, never more than 320 px on its long side
       const sx = roi ? roi.x * w : 0, sy = roi ? roi.y * h : 0;
       const sw = roi ? roi.w * w : w, sh = roi ? roi.h * h : h;
-      const k = Math.min(1, 320 / Math.max(sw, sh));
+      const k = Math.min(1, 256 / Math.max(sw, sh));
       const bitmap = await createImageBitmap(v, Math.round(sx), Math.round(sy), Math.round(sw), Math.round(sh),
         k < 1 ? { resizeWidth: Math.round(sw * k), resizeHeight: Math.round(sh * k), resizeQuality: 'low' } : undefined);
       if (token !== this._loopToken || !this.detector) { bitmap.close(); return; }

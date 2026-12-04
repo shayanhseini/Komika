@@ -119,6 +119,7 @@ public class KomikaUIController : MonoBehaviour
         if (isPaused || gameManager == null || gameManager.State != GameState.Playing) return;
         isPaused = true;
         Time.timeScale = 0f;
+        DroneVision.DroneVisionInput.Instance?.SetPaused(true);
         TransitionTo(pauseGroup);
     }
 
@@ -127,6 +128,7 @@ public class KomikaUIController : MonoBehaviour
         if (!isPaused) return;
         isPaused = false;
         Time.timeScale = 1f;
+        DroneVision.DroneVisionInput.Instance?.SetPaused(false);
         TransitionTo(hudGroup);
     }
 
@@ -135,6 +137,7 @@ public class KomikaUIController : MonoBehaviour
     public void RestartGame()
     {
         Time.timeScale = 1f;
+        DroneVision.DroneVisionInput.Instance?.SetPaused(false);
         PlayerPrefs.SetInt(AutoStartAfterRestartKey, 1);
         PlayerPrefs.Save();
         if (gameManager != null) gameManager.RestartGameWithEffect();
@@ -143,6 +146,7 @@ public class KomikaUIController : MonoBehaviour
     public void ReturnToMainMenu()
     {
         Time.timeScale = 1f;
+        DroneVision.DroneVisionInput.Instance?.SetPaused(false);
         PlayerPrefs.DeleteKey(AutoStartAfterRestartKey);
         PlayerPrefs.Save();
         if (gameManager != null) gameManager.RestartGame();
@@ -186,6 +190,7 @@ public class KomikaUIController : MonoBehaviour
     {
         isPaused = false;
         Time.timeScale = 1f;
+        DroneVision.DroneVisionInput.Instance?.SetPaused(false);
         UpdateHudRecordLabels(force: true);
         TransitionTo(hudGroup);
     }
@@ -194,6 +199,7 @@ public class KomikaUIController : MonoBehaviour
     {
         isPaused = false;
         Time.timeScale = 1f;
+        DroneVision.DroneVisionInput.Instance?.SetPaused(true);
         if (gameManager != null) displayedBestRecord = Mathf.Max(displayedBestRecord, gameManager.Distance);
         UpdateRecordLabels();
         TransitionTo(gameOverGroup);

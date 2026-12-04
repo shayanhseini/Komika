@@ -483,13 +483,13 @@ namespace DroneVision.Core
                     if (m.HasTorso)
                     {
                         double torsoShift = (m.HipCenterX - m.CenterX) * frame.Aspect / _wRef;
-                        double headBonus = m.HasNose ? MathUtil.Clamp((m.CenterX - m.NoseX) * frame.Aspect / _wRef, -0.35, 0.35) : 0.0;
-                        bodyShift = 0.55 * torsoShift + 0.35 * shoulderTilt + 0.15 * headBonus + 0.40 * lateralShift;
+                        double headBonus = m.HasNose ? MathUtil.Clamp((m.CenterX - m.NoseX) * frame.Aspect / _wRef * 1.25, -0.45, 0.45) : 0.0;
+                        bodyShift = 0.50 * torsoShift + 0.42 * shoulderTilt + 0.55 * headBonus + 0.45 * lateralShift;
                     }
                     else
                     {
-                        double headShift = m.HasNose ? MathUtil.Clamp((m.CenterX - m.NoseX) * frame.Aspect / _wRef * 1.25, -0.35, 0.35) : 0.0;
-                        bodyShift = 0.65 * shoulderTilt + 0.28 * headShift + 0.72 * lateralShift;
+                        double headShift = m.HasNose ? MathUtil.Clamp((m.CenterX - m.NoseX) * frame.Aspect / _wRef * 1.35, -0.45, 0.45) : 0.0;
+                        bodyShift = 0.58 * shoulderTilt + 0.52 * headShift + 0.70 * lateralShift;
                     }
                     if (cfg.invert) bodyShift = -bodyShift;
 
@@ -788,7 +788,7 @@ namespace DroneVision.Core
                 {
                     _bobCycleDir = 1;
                     _bobExtreme = _bobFast;
-                    _bobSteps.Record(tMs, 220.0);
+                    _bobSteps.Record(tMs, 180.0);
                 }
                 else if (Math.Abs(_bobFast) < bobCross)
                 {
@@ -964,9 +964,9 @@ namespace DroneVision.Core
                 {
                     double frac = MathUtil.Clamp((cadence - cfg.jogMinHz) / Math.Max(0.45, cfg.jogSprintHz - cfg.jogMinHz), 0.0, 1.0);
                     double cadenceDrive = 0.30 + 0.68 * frac;
-                    double vigorBonus = MathUtil.Clamp((_motionEnergy - 0.55) / 0.65, 0.0, 0.12);
-                    targetRun = Math.Min(0.98, cadenceDrive + (cadence >= cfg.jogMinHz * 1.4 ? vigorBonus : 0.0));
-                    if (cadence < 2.2) targetRun = Math.Min(targetRun, 0.58);
+                    double vigorBonus = MathUtil.Clamp((_motionEnergy - 0.50) / 0.60, 0.0, 0.14);
+                    targetRun = Math.Min(0.98, cadenceDrive + (cadence >= 1.95 ? vigorBonus : 0.0));
+                    if (cadence < 2.0) targetRun = Math.Min(targetRun, 0.58);
                 }
                 else if (sinceLast <= 380.0 && _motionEnergy >= 0.42)
                 {

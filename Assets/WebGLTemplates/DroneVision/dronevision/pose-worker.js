@@ -192,9 +192,8 @@ self.onmessage = async e => {
     } else if (msg.type === 'init') {
       numPoses = msg.numPoses || 1;
       const libSource = await loadLibrary(msg.libs);
-      const want = msg.delegate || 'auto';
-      const info = await build(msg.models, want === 'CPU' ? 'CPU' : 'GPU');
-      if (want === 'auto' && info.delegate === 'GPU') probe = { stage: 'GPU', times: [] };
+      const want = msg.delegate || 'CPU';
+      const info = await build(msg.models, want === 'GPU' ? 'GPU' : 'CPU');
       self.postMessage({ type: 'ready', ...info, libSource });
     } else if (msg.type === 'model') {
       const info = await build(msg.models, delegate === 'CPU' ? 'CPU' : 'GPU');

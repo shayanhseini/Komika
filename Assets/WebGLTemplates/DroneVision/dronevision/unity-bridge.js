@@ -164,6 +164,8 @@ function toast(text) {
 function draw(v, now) {
   requestAnimationFrame(t => draw(v, t));
   if (v.mode === 'hidden' || !feed) return;
+  if (now - (v.lastDrawAt || 0) < 78) return;
+  v.lastDrawAt = now;
   const vid = feed.video;
   if (vid.videoWidth) {
     const scale = v.mode === 'corner' ? Math.min(1, 320 / vid.videoWidth) : 1;
@@ -241,8 +243,8 @@ const api = {
     if (feed) { feed.start(); return; }
     view = createView(cfg);
     feed = new VisionFeed({
-      model: cfg.model || 'lite', numPoses: cfg.numPoses || 1, maxFps: cfg.maxFps || 24, video: view.video,
-      width: cfg.width || 640, height: cfg.height || 360,
+      model: cfg.model || 'lite', delegate: 'CPU', numPoses: cfg.numPoses || 1, maxFps: cfg.maxFps || 12, video: view.video,
+      width: cfg.width || 320, height: cfg.height || 240, fps: 16,
       focus: cfg.focusCrop === true,   // off by default: the web model jumps off the hands on a crop (measured)
     });
     window.DroneVisionFeed = feed; // for debugging from the console

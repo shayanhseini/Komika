@@ -60,10 +60,10 @@ namespace DroneVision
         [Tooltip("People the model looks for. 1 (default, as the PC app): it follows the player and never looks for anyone else")]
         [Range(1, 3)] public int numPoses = 1;
         [Tooltip("Max model runs per second")]
-        [Range(10, 30)] public int maxFps = 24;
-        [Tooltip("Camera format asked of the browser. 640x360 (16:9) feeds 256px pose inference smoothly without starving WebGL")]
-        public int cameraWidth = 640;
-        public int cameraHeight = 360;
+        [Range(10, 30)] public int maxFps = 12;
+        [Tooltip("Camera format asked of the browser. 320x240 feeds 256px pose inference lightly without starving WebGL")]
+        public int cameraWidth = 320;
+        public int cameraHeight = 240;
         [Tooltip("After the lock the model only sees a crop around the player. OFF: the web model jumps off the hands on a crop (measured)")]
         public bool focusCrop = false;
 
@@ -83,15 +83,15 @@ namespace DroneVision
         [Tooltip("ON: player stands upright naturally, jogs in place to run, and leans slightly left/right to steer.")]
         public bool uprightLeanMode = true;
         [Tooltip("Left / right sensitivity in shoulder widths. Higher = fewer accidental turns while jogging.")]
-        [Range(0.08f, 0.8f)] public float rollEnter = 0.19f;
+        [Range(0.08f, 0.8f)] public float rollEnter = 0.15f;
         [Tooltip("Cooldown (ms) before triggering another lane shift in the same direction.")]
-        [Range(150f, 1000f)] public float leanCooldownMs = 230f;
+        [Range(150f, 1000f)] public float leanCooldownMs = 210f;
         [Tooltip("Minimum neutral upright duration (ms) before re-arming the same lean direction.")]
         [Range(40f, 400f)] public float leanNeutralRearmMs = 60f;
         [Tooltip("Detect running/jogging in place to drive forward speed and Idle/Run/FastRun animations.")]
         public bool enableJogDetection = true;
         [Tooltip("Steps/sec threshold mapped to fast sprint animation (FastRun).")]
-        [Range(1.6f, 4.0f)] public float jogSprintHz = 3.00f;
+        [Range(1.6f, 4.0f)] public float jogSprintHz = 2.45f;
         [Tooltip("Up: both wrists this far above the shoulder line (unused in uprightLeanMode)")]
         [Range(0.1f, 0.6f)] public float upMargin = 0.25f;
         [Tooltip("Down: both wrists this far below the shoulder line (unused in uprightLeanMode)")]
