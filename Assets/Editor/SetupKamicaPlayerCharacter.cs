@@ -710,7 +710,7 @@ public static class SetupKamicaPlayerCharacter
                 rendProp.objectReferenceValue = primaryRenderer;
             var matsProp = uiSo.FindProperty("characterMaterials");
             if (matsProp != null && matsProp.arraySize > 0)
-                matsProp.GetArrayElementAtIndex(0).objectReferenceValue = mat;
+                matsProp.GetArrayElementAtIndex(0).objectReferenceValue = matCape != null ? matCape : mat;
             uiSo.ApplyModifiedPropertiesWithoutUndo();
         }
 

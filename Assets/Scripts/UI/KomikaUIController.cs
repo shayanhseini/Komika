@@ -169,11 +169,15 @@ public class KomikaUIController : MonoBehaviour
         selectedCharacterIndex = index;
         if (playerRenderer != null && characterMaterials[index] != null)
         {
-            bool hasCustomTexture = playerRenderer.sharedMaterial != null && playerRenderer.sharedMaterial.mainTexture != null;
-            bool targetHasTexture = characterMaterials[index].mainTexture != null;
-            if (!hasCustomTexture || targetHasTexture)
+            bool isMultiMatOutfit = playerRenderer.sharedMaterials != null && playerRenderer.sharedMaterials.Length > 1;
+            if (!isMultiMatOutfit || index > 0)
             {
-                playerRenderer.sharedMaterial = characterMaterials[index];
+                bool hasCustomTexture = playerRenderer.sharedMaterial != null && playerRenderer.sharedMaterial.mainTexture != null;
+                bool targetHasTexture = characterMaterials[index].mainTexture != null;
+                if (!hasCustomTexture || targetHasTexture)
+                {
+                    playerRenderer.sharedMaterial = characterMaterials[index];
+                }
             }
         }
         PlayerPrefs.SetInt("KomikaSelectedCharacter", index);

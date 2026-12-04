@@ -31,6 +31,8 @@ namespace DroneVision.Core
         public double KneeDiffY;
         public bool HasElbows;
         public double ElbowDiffY;
+        public bool HasWrists;
+        public double WristRelY;
         public double CenterX;
         public double CenterY;
         /// <summary>Shoulder width as a fraction of frame width.</summary>
@@ -113,6 +115,8 @@ namespace DroneVision.Core
         // upright center baseline for lateral sway lean (works even without hips in frame)
         private bool _hasCenterX;
         private double _centerX;
+        private bool _hasHoldSide;
+        private double _holdSideSinceMs;
 
         // running-in-place independent step streams (prevents 2x-3x double counting across bob/knee/elbow)
         private struct StepStream
@@ -188,6 +192,10 @@ namespace DroneVision.Core
         private double _armFast;
         private int _armCycleDir;
         private double _armExtreme;
+        private bool _hasWristPump;
+        private double _wristPumpMean;
+        private double _wristPumpFast;
+        private double _bobEnv;
         private double _motionEnergy;
         private double _prevRawRoll;
         private double _suppressStepUntilMs = -1e9;
@@ -253,6 +261,8 @@ namespace DroneVision.Core
             _neutralArmed = true;
             _hasCenterX = false;
             _centerX = 0;
+            _hasHoldSide = false;
+            _holdSideSinceMs = 0;
         }
 
         private void ResetJogState()
@@ -263,6 +273,7 @@ namespace DroneVision.Core
             _prevBobFast = 0;
             _bobCycleDir = 0;
             _bobExtreme = 0;
+            _bobEnv = 0;
             _hasKnee = false;
             _kneeRawMean = 0;
             _kneeFast = 0;
@@ -275,6 +286,9 @@ namespace DroneVision.Core
             _armFast = 0;
             _armCycleDir = 0;
             _armExtreme = 0;
+            _hasWristPump = false;
+            _wristPumpMean = 0;
+            _wristPumpFast = 0;
             _motionEnergy = 0;
             _prevRawRoll = 0;
             _suppressStepUntilMs = -1e9;
@@ -385,6 +399,14 @@ namespace DroneVision.Core
                 m.HasElbows = true;
                 m.ElbowDiffY = le.Y - re.Y;
             }
+            Landmark lw = lm[PoseFrame.LWrist], rw = lm[PoseFrame.RWrist];
+            bool lwOk = Visible(lw, 0.45) && lw.Y <= 0.98, rwOk = Visible(rw, 0.45) && rw.Y <= 0.98;
+            if (lwOk || rwOk)
+            {
+                m.HasWrists = true;
+                double wyMean = lwOk && rwOk ? (lw.Y + rw.Y) * 0.5 : (lwOk ? lw.Y : rw.Y);
+                m.WristRelY = sy - wyMean;
+            }
             m.CenterX = sx;
             m.CenterY = sy;
             m.Scale = m.ShoulderWidth / aspect;
@@ -478,18 +500,18 @@ namespace DroneVision.Core
                     }
 
                     double shoulderTilt = m.ShoulderTilt / _wRef; // >0 when player's right shoulder dips (leaning right)
-                    double lateralShift = MathUtil.Clamp((_centerX - m.CenterX) * frame.Aspect / _wRef, -0.85, 0.85);
+                    double lateralShift = MathUtil.Clamp((_centerX - m.CenterX) * frame.Aspect / _wRef, -0.95, 0.95);
                     double bodyShift;
                     if (m.HasTorso)
                     {
                         double torsoShift = (m.HipCenterX - m.CenterX) * frame.Aspect / _wRef;
-                        double headBonus = m.HasNose ? MathUtil.Clamp((m.CenterX - m.NoseX) * frame.Aspect / _wRef * 1.25, -0.45, 0.45) : 0.0;
-                        bodyShift = 0.50 * torsoShift + 0.42 * shoulderTilt + 0.55 * headBonus + 0.45 * lateralShift;
+                        double headBonus = m.HasNose ? MathUtil.Clamp((m.CenterX - m.NoseX) * frame.Aspect / _wRef * 1.30, -0.48, 0.48) : 0.0;
+                        bodyShift = 0.50 * torsoShift + 0.45 * shoulderTilt + 0.60 * headBonus + 0.85 * lateralShift;
                     }
                     else
                     {
-                        double headShift = m.HasNose ? MathUtil.Clamp((m.CenterX - m.NoseX) * frame.Aspect / _wRef * 1.35, -0.45, 0.45) : 0.0;
-                        bodyShift = 0.58 * shoulderTilt + 0.52 * headShift + 0.70 * lateralShift;
+                        double headShift = m.HasNose ? MathUtil.Clamp((m.CenterX - m.NoseX) * frame.Aspect / _wRef * 1.35, -0.48, 0.48) : 0.0;
+                        bodyShift = 0.60 * shoulderTilt + 0.62 * headShift + 0.90 * lateralShift;
                     }
                     if (cfg.invert) bodyShift = -bodyShift;
 
@@ -500,12 +522,13 @@ namespace DroneVision.Core
                     double v = f + MathUtil.Clamp(_fRoll.Dx * cfg.leadMs / 1000, -cfg.maxLead, cfg.maxLead);
                     double rel = cfg.releaseRatio;
                     int side = Zone(v, s.Side, cfg.rollEnter, cfg.rollEnter * rel);
-                    if (side != 0 && side != s.Side && rawRoll * side <= cfg.rollEnter * rel) side = 0;
+                    if (side != 0 && side != s.Side && rawRoll * side <= cfg.rollEnter * 0.40) side = 0;
                     side = Debounce(0, s.Side, side);
 
                     // Require returning upright for leanNeutralRearmMs before firing the same direction again
                     if (side == 0)
                     {
+                        _hasHoldSide = false;
                         if (!_inNeutral)
                         {
                             _inNeutral = true;
@@ -519,6 +542,11 @@ namespace DroneVision.Core
                     else
                     {
                         _inNeutral = false;
+                        if (!_hasHoldSide || prevSide != side)
+                        {
+                            _hasHoldSide = true;
+                            _holdSideSinceMs = tMs;
+                        }
                         if (s.Locked && prevSide != side)
                         {
                             bool opposite = _lastTriggerDir != 0 && side == -_lastTriggerDir;
@@ -570,6 +598,11 @@ namespace DroneVision.Core
                             _centerX += (m.CenterX - _centerX) * (1 - Math.Exp(-gapS / 3.2));
                             double a = 1 - Math.Exp(-gapS / cfg.restAdaptTauS);
                             _tilt = MathUtil.Clamp(_tilt + (shoulderTilt - _tilt) * a, -cfg.restRollLimit, cfg.restRollLimit);
+                        }
+                        else if (_hasHoldSide && (tMs - _holdSideSinceMs >= 950.0) && Math.Abs(_fRoll.Dx) < 0.12 && Math.Abs(shoulderTilt) < 0.12)
+                        {
+                            // Player stepped to a steady upright offset spot -> gently re-center so controls never lock out
+                            _centerX += (m.CenterX - _centerX) * (1 - Math.Exp(-gapS / 1.4));
                         }
                     }
                 }
@@ -727,6 +760,15 @@ namespace DroneVision.Core
                 }
                 else _hasArm = false;
 
+                if (m.HasWrists)
+                {
+                    _hasWristPump = true;
+                    _wristPumpMean = m.WristRelY;
+                    _wristPumpFast = 0;
+                }
+                else _hasWristPump = false;
+
+                _bobEnv = 0;
                 _prevRawRoll = rawRoll;
                 return;
             }
@@ -788,7 +830,7 @@ namespace DroneVision.Core
                 {
                     _bobCycleDir = 1;
                     _bobExtreme = _bobFast;
-                    _bobSteps.Record(tMs, 180.0);
+                    _bobSteps.Record(tMs, 170.0);
                 }
                 else if (Math.Abs(_bobFast) < bobCross)
                 {
@@ -939,13 +981,42 @@ namespace DroneVision.Core
                 _hasArm = false;
             }
 
-            // Deadband-gated vertical bounce + limb energy (only real displaced motion contributes, never stationary jitter)
-            double bobPosExcess = Math.Max(0.0, Math.Abs(_bobFast) - cfg.jogStepDeadband * 0.75);
-            double bobRateExcess = bobPosExcess > 0.0 ? Math.Max(0.0, Math.Abs(bobRate) - 0.15) : 0.0;
-            double bobInst = suppressed ? 0.0 : Math.Min(1.2, bobPosExcess / 0.032 + bobRateExcess / 0.55);
-            double limbInst = suppressed ? 0.0 : Math.Max(legInst, armInst * 0.9);
-            double instEnergy = Math.Max(bobInst, Math.Max(limbInst, 0.55 * bobInst + 0.55 * limbInst));
-            double eTau = instEnergy > _motionEnergy ? 0.12 : 0.14;
+            double wristPumpInst = 0.0;
+            if (m.HasWrists)
+            {
+                if (!_hasWristPump)
+                {
+                    _hasWristPump = true;
+                    _wristPumpMean = m.WristRelY;
+                    _wristPumpFast = 0;
+                }
+                _wristPumpMean += (m.WristRelY - _wristPumpMean) * (1 - Math.Exp(-dtS / 0.36));
+                double hpWristRaw = (m.WristRelY - _wristPumpMean) / _wRef;
+                double prevWristFast = _wristPumpFast;
+                _wristPumpFast += (hpWristRaw - _wristPumpFast) * (1 - Math.Exp(-dtS / 0.04));
+                double wristDisp = Math.Abs(_wristPumpFast);
+                if (wristDisp > 0.036)
+                {
+                    double wristRate = Math.Abs((_wristPumpFast - prevWristFast) / Math.Max(0.016, dtS));
+                    wristPumpInst = Math.Min(1.1, (wristDisp - 0.036) / 0.075 + Math.Max(0.0, wristRate - 0.18) / 0.70);
+                }
+            }
+            else
+            {
+                _hasWristPump = false;
+            }
+
+            // Hybrid vertical bounce + limb rhythm energy (works even when 12fps webcam smooths peaks)
+            double bobPosExcess = Math.Max(0.0, Math.Abs(_bobFast) - cfg.jogStepDeadband * 0.78);
+            double bobRateExcess = bobPosExcess > 0.0 ? Math.Max(0.0, Math.Abs(bobRate) - 0.14) : 0.0;
+            double bobRawInst = suppressed || bobPosExcess <= 0.0 ? 0.0 : Math.Min(1.25, bobPosExcess / 0.026 + bobRateExcess / 0.48);
+            double envTau = bobRawInst > _bobEnv ? 0.07 : 0.20;
+            _bobEnv += (bobRawInst - _bobEnv) * (1.0 - Math.Exp(-dtS / envTau));
+            double bobInst = suppressed ? 0.0 : Math.Max(bobRawInst, _bobEnv * 0.85);
+
+            double limbInst = suppressed ? 0.0 : Math.Max(legInst, Math.Max(armInst * 0.90, wristPumpInst * 0.92));
+            double instEnergy = Math.Max(bobInst, Math.Max(limbInst, 0.58 * bobInst + 0.58 * limbInst));
+            double eTau = instEnergy > _motionEnergy ? 0.11 : 0.14;
             _motionEnergy += (instEnergy - _motionEnergy) * (1.0 - Math.Exp(-dtS / eTau));
 
             double cBob = _bobSteps.Cadence(tMs, cfg.jogTimeoutMs);
@@ -955,28 +1026,37 @@ namespace DroneVision.Core
 
             double lastAnyStep = Math.Max(_bobSteps.LastMs, Math.Max(_kneeSteps.LastMs, _armSteps.LastMs));
             double sinceLast = tMs - lastAnyStep;
-            bool stoppedMoving = (_motionEnergy < 0.22 && sinceLast > 360.0) || sinceLast > cfg.jogTimeoutMs;
+            bool energyActive = _motionEnergy >= 0.44 && !suppressed;
+            bool stepActive = !suppressed && sinceLast <= cfg.jogTimeoutMs && cadence >= cfg.jogMinHz * 0.72
+                              && (_motionEnergy >= 0.24 || sinceLast <= 260.0);
+            bool stoppedMoving = !stepActive && !energyActive && (_motionEnergy < 0.24 || sinceLast > cfg.jogTimeoutMs);
             double targetRun = 0.0;
 
             if (!stoppedMoving)
             {
-                if (cadence >= cfg.jogMinHz * 0.72)
+                if (stepActive)
                 {
                     double frac = MathUtil.Clamp((cadence - cfg.jogMinHz) / Math.Max(0.45, cfg.jogSprintHz - cfg.jogMinHz), 0.0, 1.0);
-                    double cadenceDrive = 0.30 + 0.68 * frac;
-                    double vigorBonus = MathUtil.Clamp((_motionEnergy - 0.50) / 0.60, 0.0, 0.14);
-                    targetRun = Math.Min(0.98, cadenceDrive + (cadence >= 1.95 ? vigorBonus : 0.0));
-                    if (cadence < 2.0) targetRun = Math.Min(targetRun, 0.58);
+                    double cadenceDrive = 0.34 + 0.64 * frac;
+                    double vigorBonus = MathUtil.Clamp((_motionEnergy - 0.48) / 0.55, 0.0, 0.15);
+                    targetRun = Math.Min(0.98, cadenceDrive + (cadence >= 1.85 ? vigorBonus : 0.0));
+                    if (cadence < 1.92 && _motionEnergy < 0.78) targetRun = Math.Min(targetRun, 0.58);
                 }
-                else if (sinceLast <= 380.0 && _motionEnergy >= 0.42)
+                else if (energyActive)
                 {
-                    // Brief bridge on a real first step before step 2 locks in cadence
-                    targetRun = MathUtil.Clamp(0.28 + 0.24 * (_motionEnergy - 0.42), 0.28, 0.52);
+                    // Continuous physical bounce/arm-pump drive when 12fps smooths sinusoidal peaks
+                    targetRun = _motionEnergy >= 0.80
+                        ? MathUtil.Clamp(0.73 + 0.22 * (_motionEnergy - 0.80) / 0.40, 0.73, 0.94)
+                        : MathUtil.Clamp(0.36 + 0.24 * (_motionEnergy - 0.44) / 0.36, 0.36, 0.60);
+                }
+                else if (sinceLast <= 380.0 && _motionEnergy >= 0.38)
+                {
+                    targetRun = MathUtil.Clamp(0.30 + 0.24 * (_motionEnergy - 0.38), 0.30, 0.54);
                 }
             }
 
-            s.StepCadence = targetRun > 0.0 ? cadence : 0.0;
-            double tau = targetRun > s.RunIntensity ? 0.12 : (targetRun <= 0.0 ? 0.085 : 0.20);
+            s.StepCadence = targetRun > 0.0 ? Math.Max(cadence, energyActive ? cfg.jogMinHz + _motionEnergy * 0.8 : 0.0) : 0.0;
+            double tau = targetRun > s.RunIntensity ? 0.11 : (targetRun <= 0.0 ? 0.08 : 0.18);
             double alpha = 1.0 - Math.Exp(-dtS / tau);
             s.RunIntensity = s.RunIntensity + (targetRun - s.RunIntensity) * alpha;
             if (targetRun <= 0.0 && s.RunIntensity < 0.04) s.RunIntensity = 0.0;

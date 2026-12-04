@@ -77,11 +77,11 @@ public static class DroneVisionSceneSetup
         activeInput.lockedShowSeconds = 0.7f;
 
         activeInput.uprightLeanMode = true;
-        activeInput.rollEnter = 0.15f;
-        activeInput.leanCooldownMs = 210f;
-        activeInput.leanNeutralRearmMs = 60f;
+        activeInput.rollEnter = 0.14f;
+        activeInput.leanCooldownMs = 200f;
+        activeInput.leanNeutralRearmMs = 55f;
         activeInput.enableJogDetection = true;
-        activeInput.jogSprintHz = 2.45f;
+        activeInput.jogSprintHz = 2.25f;
         activeInput.lockMs = 350f;
         activeInput.lockGraceMs = 1200f;
         activeInput.invert = false;
@@ -364,13 +364,13 @@ public static class DroneVisionSceneSetup
         var cfg = new DroneConfig
         {
             uprightLeanMode = true,
-            rollEnter = 0.15,
-            releaseRatio = 0.48,
+            rollEnter = 0.14,
+            releaseRatio = 0.50,
             zoneFrames = 1,
-            leanCooldownMs = 210,
-            leanNeutralRearmMs = 60,
+            leanCooldownMs = 200,
+            leanNeutralRearmMs = 55,
             enableJogDetection = true,
-            jogSprintHz = 2.45,
+            jogSprintHz = 2.25,
             lockMs = 350
         };
         var tracker = new DroneTracker(cfg);
@@ -606,7 +606,28 @@ public static class DroneVisionSceneSetup
         var laneShift = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Sounds/SFX/Player/LaneShift.wav");
         if (footsteps == null || laneShift == null)
             throw new Exception($"Missing player audio clips (footsteps={footsteps != null}, laneShift={laneShift != null})");
-        Debug.Log($"[DroneVisionSceneSetup] Verified Fast_Run ({fastClip.length:F2}s, matchedBindings={matched}) and audio clips (footsteps={footsteps.length:F1}s, laneShift={laneShift.length:F2}s).");
+
+        // Verify character multi-material outfit & head are intact (never overwritten by single Character_Material!)
+        var playerObj = GameObject.FindGameObjectWithTag("Player") ?? GameObject.Find("Player");
+        if (playerObj != null)
+        {
+            var renderers = playerObj.GetComponentsInChildren<Renderer>(true);
+            foreach (var r in renderers)
+            {
+                if (r.gameObject.name.IndexOf("Cape", StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    if (r.sharedMaterials.Length < 3 || r.sharedMaterials[0] == null || r.sharedMaterials[2] == null
+                        || r.sharedMaterials[0].name == "Character_Material")
+                        throw new Exception($"Cape material array invalid: len={r.sharedMaterials.Length}, m0={r.sharedMaterials[0]?.name}");
+                }
+                else if (r.gameObject.name.IndexOf("Head", StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    if (r.sharedMaterial == null || !r.sharedMaterial.name.Contains("NewHead"))
+                        throw new Exception($"New-Head material invalid: {r.sharedMaterial?.name}");
+                }
+            }
+        }
+        Debug.Log($"[DroneVisionSceneSetup] Verified Fast_Run ({fastClip.length:F2}s, matchedBindings={matched}), multi-material outfit, and audio clips.");
     }
 
     public static void RenderFastRunCheckShot()

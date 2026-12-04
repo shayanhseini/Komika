@@ -12,7 +12,7 @@ namespace DroneVision.Core
         // gesture mode: upright body lean (runner left/right) vs legacy open wings
         public bool uprightLeanMode = true;
         // roll (left / right): normalized torso lean + shoulder tilt + lateral shift
-        public double rollEnter = 0.15;
+        public double rollEnter = 0.14;
         /// <summary>Difference that maps to Roll = ±1 (analog output).</summary>
         public double rollFull = 0.50;
         // pitch (up / down): both wrists above / below the shoulder line by this much (unused in uprightLeanMode)
@@ -21,31 +21,31 @@ namespace DroneVision.Core
         /// <summary>Mean wrist height that maps to Pitch = ±1 (analog output).</summary>
         public double pitchFull = 1.0;
         /// <summary>A zone is left only below enter × this (no flicker).</summary>
-        public double releaseRatio = 0.48;
+        public double releaseRatio = 0.50;
         /// <summary>A zone change must hold this many frames.</summary>
         public int zoneFrames = 1;
         /// <summary>Minimum cooldown (ms) between consecutive triggers in the same direction.</summary>
-        public double leanCooldownMs = 210;
+        public double leanCooldownMs = 200;
         /// <summary>Minimum upright time (ms) required before re-arming the same lean direction.</summary>
-        public double leanNeutralRearmMs = 60;
+        public double leanNeutralRearmMs = 55;
         // running-in-place cadence & vigor detection
         public bool enableJogDetection = true;
-        public double jogStepDeadband = 0.013;
-        public double jogKneeDeadband = 0.038;
-        public double jogArmDeadband = 0.052;
-        public double jogTimeoutMs = 740;
-        public double jogMinHz = 1.05;
-        public double jogSprintHz = 2.45;
+        public double jogStepDeadband = 0.012;
+        public double jogKneeDeadband = 0.036;
+        public double jogArmDeadband = 0.050;
+        public double jogTimeoutMs = 820;
+        public double jogMinHz = 1.00;
+        public double jogSprintHz = 2.25;
         // wings: both wrists above this fraction of the shoulder → hip distance (hanging arms ≈ 1.12-1.19)
         public double holdLine = 0.9;
         public double handVisibility = 0.35;
         public double handGraceMs = 250;
         public double edgeMargin = 0.01;
         // smoothing + latency
-        public double minCutoff = 1.6;
-        public double beta = 1.8;
+        public double minCutoff = 2.8;
+        public double beta = 3.0;
         public double dCutoff = 1.0;
-        public double leadMs = 30;
+        public double leadMs = 45;
         public double maxLead = 0.15;
         public double widthTauS = 1.0;
         // body quality gates
