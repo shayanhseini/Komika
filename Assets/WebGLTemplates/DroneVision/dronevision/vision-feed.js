@@ -137,6 +137,7 @@ export class VisionFeed {
       return false;
     }
     const model = this._ensureDetector();
+    model.catch(() => {}); // Camera permission may fail before the model finishes loading.
     try {
       await this.refreshCameras();
       const remembered = deviceId || store.get();
@@ -277,10 +278,12 @@ export class VisionFeed {
   async _ensureDetector() {
     if (this.detector) return this.detector;
     if (!this._detectorPromise) {
-      this._detectorPromise = createPoseDetector({
+      const preloaded = this.opts.preloadedDetector;
+      this.opts.preloadedDetector = null;
+      this._detectorPromise = (preloaded ? Promise.resolve(preloaded) : createPoseDetector({
         model: this.opts.model, delegate: this.opts.delegate, worker: this.opts.worker,
         numPoses: this.opts.numPoses, assetsBase: this.opts.assetsBase,
-      }).then(d => {
+      })).then(d => {
         this.detector = d;
         // the worker may switch GPU -> CPU by itself if the GPU fails at run time
         d.onModelChange = () => this._modelChanged();

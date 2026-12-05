@@ -15,6 +15,8 @@
 // All overlay elements use pointer-events:none: they never block Unity's UI.
 
 import { VisionFeed } from './vision-feed.js';
+import { cameraSupport } from './camera.js';
+import { createPoseDetector } from './pose.js';
 import { drawOverlay, bodyBox, drawBodyFrame } from './overlay.js';
 import { BUFFER_LENGTH, packFeed } from './feed-buffer.js';
 
@@ -49,6 +51,15 @@ const TERMINAL_ERRORS = new Set(['permission-denied', 'no-camera', 'camera-busy'
 const buf = new Float32Array(BUFFER_LENGTH);
 let feed = null;
 let view = null;
+let preloadedDetector = null;
+
+export async function preloadVision() {
+  if (cameraSupport() || preloadedDetector) return;
+  preloadedDetector = await createPoseDetector({
+    model: 'lite', delegate: 'CPU', numPoses: 1,
+    assetsBase: new URL('../vendor/', import.meta.url).href,
+  });
+}
 // what C# decided on the last frame (drives the drawing only)
 const ui = { op: -1, phase: 'searching', progress: 0, hint: 0, side: 0, vert: 0, held: false, keys: 0, runPct: 0, lockedAt: 0 };
 
@@ -241,9 +252,15 @@ const api = {
     let cfg = {};
     try { cfg = json ? JSON.parse(json) : {}; } catch (e) { console.warn('[dronevision] bad config json', e); }
     if (feed) { feed.start(); return; }
+    const model = cfg.model || 'lite';
+    const numPoses = cfg.numPoses || 1;
+    const prepared = model === 'lite' && numPoses === 1 ? preloadedDetector : null;
+    if (!prepared) preloadedDetector?.close();
+    preloadedDetector = null;
     view = createView(cfg);
     feed = new VisionFeed({
-      model: cfg.model || 'lite', delegate: 'CPU', numPoses: cfg.numPoses || 1, maxFps: cfg.maxFps || 12, video: view.video,
+      model, delegate: 'CPU', numPoses, maxFps: cfg.maxFps || 12, video: view.video,
+      preloadedDetector: prepared,
       width: cfg.width || 320, height: cfg.height || 240, fps: 16,
       focus: cfg.focusCrop === true,   // off by default: the web model jumps off the hands on a crop (measured)
     });

@@ -12,6 +12,7 @@
     html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; touch-action: none; background: #080d16; font-family: "Segoe UI", Tahoma, sans-serif; }
     #unity-canvas { width: 100%; height: 100%; display: block; background: #080d16; }
     #license-gate { position: fixed; inset: 0; z-index: 12000; display: flex; align-items: center; justify-content: center; padding: 24px; box-sizing: border-box; direction: rtl; background: radial-gradient(circle at 50% 20%, #1b2944, #080d16 65%); }
+    #license-gate[hidden] { display: none; }
     #license-card { width: min(92vw, 420px); padding: 32px; box-sizing: border-box; color: #fff; background: rgba(12,20,35,.96); border: 1px solid rgba(255,255,255,.12); border-radius: 22px; box-shadow: 0 24px 80px rgba(0,0,0,.55); }
     #license-card h1 { margin: 0 0 8px; font-size: 27px; }
     #license-card p { margin: 0 0 24px; color: rgba(255,255,255,.67); line-height: 1.8; }
@@ -32,7 +33,7 @@
   </style>
 </head>
 <body>
-  <div id="license-gate">
+  <div id="license-gate" hidden>
     <form id="license-card" autocomplete="on">
       <h1>ورود به کمیکا</h1>
       <p>نام کاربری و رمز عبوری را که همراه بازی دریافت کرده‌اید وارد کنید.</p>
@@ -50,7 +51,7 @@
   <script src="licensing/auth-gate.js?v={{{ PRODUCT_VERSION }}}"></script>
   <script src="Build/{{{ LOADER_FILENAME }}}?v={{{ PRODUCT_VERSION }}}"></script>
   <script>
-    var LICENSE_CONFIG = { apiBase: 'http://127.0.0.1:8090', productSlug: 'komika' };
+    var LICENSE_CONFIG = { enabled: false, apiBase: 'http://127.0.0.1:8090', productSlug: 'komika' };
 
     function startUnity() {
       var loading = document.getElementById('loading');
@@ -60,8 +61,11 @@
       var mobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
       var dpr = Math.min(window.devicePixelRatio || 1, mobile ? 1.25 : 1.5);
 
-      // Camera and MediaPipe start only after PocketBase validates the license.
-      return import('./dronevision/unity-bridge.js?v={{{ PRODUCT_VERSION }}}').then(function () {
+      percent.textContent = 'در حال آماده‌سازی تشخیص حرکت…';
+      return import('./dronevision/unity-bridge.js?v={{{ PRODUCT_VERSION }}}')
+        .then(function (vision) { return vision.preloadVision(); })
+        .catch(function (error) { console.warn('[dronevision] preload failed', error); })
+        .then(function () {
         return createUnityInstance(document.querySelector('#unity-canvas'), {
           dataUrl: 'Build/{{{ DATA_FILENAME }}}',
           frameworkUrl: 'Build/{{{ FRAMEWORK_FILENAME }}}',
@@ -96,8 +100,16 @@
       });
     }
 
-    window.LicenseGate.authorize(LICENSE_CONFIG).then(startUnity).catch(function (error) {
-      console.error('[license] authorization failed', error);
+    async function launchGame() {
+      if (LICENSE_CONFIG.enabled) {
+        document.getElementById('license-gate').hidden = false;
+        await window.LicenseGate.authorize(LICENSE_CONFIG);
+      }
+      await startUnity();
+    }
+
+    launchGame().catch(function (error) {
+      console.error('[komika] startup failed', error);
     });
   </script>
 </body>

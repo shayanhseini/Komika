@@ -16,7 +16,6 @@ public static class BuildLicensedWebGL
 
         WebGLOptimizer.ApplyOptimizations();
         DroneVisionSceneSetup.SetupSceneQuiet();
-        SetupPolishedCharacter.EnsureApplied();
 
         string[] scenes = EditorBuildSettings.scenes
             .Where(scene => scene.enabled && File.Exists(scene.path))

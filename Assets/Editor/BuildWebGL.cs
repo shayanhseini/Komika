@@ -48,10 +48,9 @@ public static class BuildWebGL
             File.WriteAllText(StatusPath, "BUILDING");
             Debug.Log("[BuildWebGL] Applying optimizations and configuring WebGL settings for GitHub Pages...");
 
-            // 1. Apply WebGL Optimizations, ensure DroneVision CV setup, and ensure polished character materials
+            // 1. Apply WebGL optimizations and ensure DroneVision CV setup.
             WebGLOptimizer.ApplyOptimizations();
             DroneVisionSceneSetup.SetupSceneQuiet();
-            SetupPolishedCharacter.EnsureApplied();
 
             // 2. Gather active scenes
             string[] scenes = EditorBuildSettings.scenes
